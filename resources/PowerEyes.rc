@@ -1,0 +1,29 @@
+MAINICON ICON "resources\\powereyes.ico"
+1 24 "resources\\app.manifest"
+1001 RCDATA "resources\\vendor.tsv"
+
+1 VERSIONINFO
+FILEVERSION 0,92,0,0
+PRODUCTVERSION 0,92,0,0
+FILEOS 0x40004L
+FILETYPE 0x1L
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "PowerEyes"
+      VALUE "FileDescription", "PowerEyes - LAN Device Scanner (Lazarus)"
+      VALUE "FileVersion", "0.92.0.0"
+      VALUE "InternalName", "PowerEyes"
+      VALUE "LegalCopyright", "Copyright (c) 2026 PowerEyes"
+      VALUE "OriginalFilename", "PowerEyes.exe"
+      VALUE "ProductName", "PowerEyes"
+      VALUE "ProductVersion", "0.92"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0409, 1200
+  END
+END

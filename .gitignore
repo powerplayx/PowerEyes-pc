@@ -1,0 +1,8 @@
+build/
+artifacts/
+*.ppu
+*.o
+*.or
+*.compiled
+*.lps
+*.bak
