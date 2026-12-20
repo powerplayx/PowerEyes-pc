@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=PowerEyes
+GenericName=LAN Device Scanner
+Comment=Discover and identify devices on your local network
+Exec=PowerEyes
+Icon=powereyes
+Terminal=false
+Categories=Network;Monitor;
+Keywords=LAN;Network;Scanner;WiFi;Wi-Fi;Bluetooth;UPnP;mDNS;
+StartupNotify=true
+StartupWMClass=PowerEyes

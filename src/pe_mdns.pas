@@ -46,6 +46,9 @@ var
 
 implementation
 
+uses
+  Math;
+
 const
   ServiceTypes: array[0..26] of string = (
     '_googlecast._tcp.local', '_airplay._tcp.local', '_raop._tcp.local', '_ipp._tcp.local',

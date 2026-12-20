@@ -6,3 +6,8 @@ artifacts/
 *.compiled
 *.lps
 *.bak
+.build/
+
+# Linux build outputs (the AppImage is the tracked deliverable)
+dist/PowerEyes
+dist/PowerEyes-cli

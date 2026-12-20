@@ -297,6 +297,7 @@ implementation
 uses
   Math;
 
+{$IFDEF MSWINDOWS}
 function DwmSetWindowAttribute(hwnd: HWND; dwAttribute: DWORD; pvAttribute: Pointer; cbAttribute: DWORD): HRESULT; stdcall; external 'dwmapi.dll' name 'DwmSetWindowAttribute';
 
 procedure ApplyDarkTitleBar(hwnd: HWND; dark: Boolean);
@@ -314,6 +315,12 @@ begin
     { Title bar theming is cosmetic. }
   end;
 end;
+{$ELSE}
+procedure ApplyDarkTitleBar(hwnd: HWND; dark: Boolean);
+begin
+  { Window decorations are owned by the desktop environment on Linux. }
+end;
+{$ENDIF}
 
 function RectsIntersect(const a: TRect; X, Y: Integer): Boolean;
 begin

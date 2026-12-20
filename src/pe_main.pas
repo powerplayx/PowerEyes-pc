@@ -8,7 +8,10 @@ interface
 
 uses
   SysUtils, Classes, Graphics, Controls, Forms, Dialogs, ExtCtrls, StdCtrls, LCLType, Windows,
-  Clipbrd, ShellApi,
+  Clipbrd, LCLIntf,
+{$IFDEF MSWINDOWS}
+  ShellApi,
+{$ENDIF}
   pe_types, pe_theme, pe_gdiplus, pe_controls, pe_views, pe_scanner, pe_export, pe_settings,
   pe_net, pe_ports, pe_mdns, pe_wifi, pe_bluetooth;
 
@@ -113,6 +116,9 @@ type
   end;
 
 implementation
+
+uses
+  Math;
 
 function DeviceCountText(n: Integer): string;
 begin
@@ -1234,15 +1240,22 @@ end;
 procedure TMainForm.OpenUrl(const url: string);
 var
   lower: string;
+{$IFDEF MSWINDOWS}
   u: UnicodeString;
+{$ENDIF}
 begin
   if url = '' then Exit;
   lower := LowerCase(url);
   if (Copy(lower, 1, 7) <> 'http://') and (Copy(lower, 1, 8) <> 'https://') then Exit;
   try
+{$IFDEF MSWINDOWS}
     u := UTF8Decode(url);
     if ShellExecuteW(Handle, 'open', PWideChar(u), nil, nil, SW_SHOWNORMAL) <= 32 then
       MessageDlg('Could not open the web interface.' + #13#10#13#10 + url, mtWarning, [mbOK], 0);
+{$ELSE}
+    if not LCLIntf.OpenURL(url) then
+      MessageDlg('Could not open the web interface.' + #13#10#13#10 + url, mtWarning, [mbOK], 0);
+{$ENDIF}
   except
     on E: Exception do
       MessageDlg('Could not open the web interface.' + #13#10#13#10 + E.Message + #13#10#13#10 + url,

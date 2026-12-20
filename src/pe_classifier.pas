@@ -19,7 +19,7 @@ type
 implementation
 
 uses
-  SysUtils, Classes, RegExpr, Windows, pe_vendor, pe_ports;
+  SysUtils, Classes, RegExpr, Windows, LCLType, pe_vendor, pe_ports;
 
 const
   RxTv = '\b(smart[\s\-]?tv|google[\s\-]?tv|android[\s\-]?tv|apple[\s\-]?tv|fire[\s\-]?tv|roku|bravia|webos|tizen|smartcast|television|tv)\b';
@@ -385,7 +385,11 @@ begin
   if d.IsLocal then
   begin
     category := 'Computers';
+{$IFDEF MSWINDOWS}
     typ := 'Windows PC';
+{$ELSE}
+    typ := 'Linux PC';
+{$ENDIF}
     os := LocalOsName;
   end
   else if d.IsGateway or (hasGatewayUpnp and (not computerSignals) and (not isPhone) and (not isTv)) then
@@ -544,6 +548,7 @@ begin
 end;
 
 class function TDeviceClassifier.LocalOsName: string;
+{$IFDEF MSWINDOWS}
 var
   product, buildStr, display, u: string;
   build: Integer;
@@ -563,5 +568,38 @@ begin
   if build > 0 then Result := Result + ' · build ' + IntToStr(build);
   Result := Trim(Result);
 end;
+{$ELSE}
+var
+  sl: TStringList;
+  i, eq: Integer;
+  line, key, value: string;
+begin
+  Result := 'Linux';
+  if not FileExists('/etc/os-release') then Exit;
+  sl := TStringList.Create;
+  try
+    try
+      sl.LoadFromFile('/etc/os-release');
+      for i := 0 to sl.Count - 1 do
+      begin
+        line := sl[i];
+        eq := Pos('=', line);
+        if eq <= 1 then Continue;
+        key := Copy(line, 1, eq - 1);
+        if key <> 'PRETTY_NAME' then Continue;
+        value := Trim(Copy(line, eq + 1, MaxInt));
+        if (Length(value) >= 2) and (value[1] = '"') and (value[Length(value)] = '"') then
+          value := Copy(value, 2, Length(value) - 2);
+        if value <> '' then Result := value;
+        Break;
+      end;
+    except
+      Result := 'Linux';
+    end;
+  finally
+    sl.Free;
+  end;
+end;
+{$ENDIF}
 
 end.

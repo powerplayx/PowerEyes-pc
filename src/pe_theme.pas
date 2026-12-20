@@ -7,7 +7,10 @@ unit pe_theme;
 interface
 
 uses
-  Windows, Graphics, SysUtils, Math, pe_gdiplus;
+  Windows, LCLType, Graphics, SysUtils, Math, pe_gdiplus
+{$IFNDEF MSWINDOWS}
+  , cairo, pango, pangocairo, glib2
+{$ENDIF};
 
 type
   TThemePalette = record
@@ -29,6 +32,7 @@ type
   TTextStyle = set of (tsCenter, tsRight, tsVCenter, tsEllipsis, tsWordWrap, tsNoPrefix);
 
 const
+{$IFDEF MSWINDOWS}
   GLYPH_SEARCH = #$E721;
   GLYPH_DOWNLOAD = #$E896;
   GLYPH_COPY = #$E8C8;
@@ -61,6 +65,43 @@ const
   GLYPH_SIGNAL = #$E871;
   GLYPH_BRIGHTNESS = #$E706;
   GLYPH_MOON = #$E708;
+{$ELSE}
+  { The Segoe MDL2 Assets font is not available on Linux.  These Unicode
+    symbols are available in common desktop symbol fonts and keep the same
+    meaning in the interface. }
+  GLYPH_SEARCH = '🔍';
+  GLYPH_DOWNLOAD = '↓';
+  GLYPH_COPY = '⧉';
+  GLYPH_GLOBE = '⊕';
+  GLYPH_PLAY = '▶';
+  GLYPH_STOP = '■';
+  GLYPH_REFRESH = '⟳';
+  GLYPH_CHEVRON_DOWN = '▾';
+  GLYPH_CHEVRON_RIGHT = '›';
+  GLYPH_SETTINGS = '⚙';
+  GLYPH_INFO = 'ℹ';
+  GLYPH_CLOSE = '✕';
+  GLYPH_CHECK = '✓';
+  GLYPH_WARNING = '⚠';
+  GLYPH_ERROR = '✕';
+  GLYPH_LINK = '↗';
+  GLYPH_LAPTOP = '▣';
+  GLYPH_PHONE = '▯';
+  GLYPH_MEDIA = '▶';
+  GLYPH_NETWORK = '⬡';
+  GLYPH_HOME = '⌂';
+  GLYPH_UNKNOWN = '?';
+  GLYPH_WIFI = '≋';
+  GLYPH_BLUETOOTH = 'ᛒ';
+  GLYPH_ETHERNET = '▤';
+  GLYPH_SHIELD = '⛨';
+  GLYPH_CLOCK = '◷';
+  GLYPH_RADAR = '◎';
+  GLYPH_LIST = '≡';
+  GLYPH_SIGNAL = '▂';
+  GLYPH_BRIGHTNESS = '☀';
+  GLYPH_MOON = '☾';
+{$ENDIF}
   PE_ROW_HEIGHT = 51;
 
 var
@@ -121,11 +162,19 @@ function GlyphTextForCategory(const category: string): string;
 implementation
 
 var
+  MeasureDC: HDC = 0;
+{$IFDEF MSWINDOWS}
   GdiplusToken: PtrUInt = 0;
   FontCache: array[TThemeFont] of HFONT;
-  MeasureDC: HDC = 0;
   StartupInput: TGdiplusStartupInput;
   FontLoop: TThemeFont;
+{$ELSE}
+  FontDescCache: array[TThemeFont] of PPangoFontDescription;
+  FontHeightCache: array[TThemeFont] of Integer;
+  FontLoop: TThemeFont;
+  MeasureSurface: Pcairo_surface_t = nil;
+  MeasureCr: Pcairo_t = nil;
+{$ENDIF}
 
 function S(logical: Single): Integer;
 begin
@@ -317,12 +366,24 @@ var
 begin
   if value < 1.0 then value := 1.0;
   ThemeDpi := value;
+{$IFDEF MSWINDOWS}
   for i := Low(TThemeFont) to High(TThemeFont) do
     if FontCache[i] <> 0 then
     begin
       DeleteObject(FontCache[i]);
       FontCache[i] := 0;
     end;
+{$ELSE}
+  for i := Low(TThemeFont) to High(TThemeFont) do
+  begin
+    if FontDescCache[i] <> nil then
+    begin
+      pango_font_description_free(FontDescCache[i]);
+      FontDescCache[i] := nil;
+    end;
+    FontHeightCache[i] := 0;
+  end;
+{$ENDIF}
 end;
 
 function CategoryColor(const category: string): TColor;
@@ -360,6 +421,7 @@ begin
   Result := CategoryGlyph(category);
 end;
 
+{$IFDEF MSWINDOWS}
 function ThemeFont(id: TThemeFont): HFONT;
 var
   face: string;
@@ -527,6 +589,253 @@ begin
   n := cx;
   Result := n;
 end;
+{$ELSE}
+procedure pango_layout_set_ellipsize(layout: PPangoLayout; ellipsize: TPangoEllipsizeMode); cdecl; external 'libpango-1.0.so.0' name 'pango_layout_set_ellipsize';
+
+function ThemeFontDesc(id: TThemeFont): PPangoFontDescription;
+var
+  face: string;
+  sizePt, sizePx: Single;
+  weight: Integer;
+begin
+  if FontDescCache[id] = nil then
+  begin
+    face := 'Noto Sans';
+    sizePt := 9.25;
+    weight := 400;
+    case id of
+      pfBrand: begin face := 'Noto Sans'; sizePt := 16.5; weight := 600; end;
+      pfH1: begin face := 'Noto Sans'; sizePt := 14.5; weight := 600; end;
+      pfH2: begin face := 'Noto Sans'; sizePt := 11.5; weight := 600; end;
+      pfBody: begin sizePt := 9.25; weight := 400; end;
+      pfBodyStrong: begin face := 'Noto Sans'; sizePt := 9.25; weight := 600; end;
+      pfButton: begin face := 'Noto Sans'; sizePt := 9.75; weight := 600; end;
+      pfSmall: begin sizePt := 8.25; weight := 400; end;
+      pfSmallStrong: begin face := 'Noto Sans'; sizePt := 8.25; weight := 600; end;
+      pfTiny: begin face := 'Noto Sans'; sizePt := 7.25; weight := 600; end;
+      pfTinyRegular: begin sizePt := 7.25; weight := 400; end;
+      pfMono: begin face := 'DejaVu Sans Mono'; sizePt := 9; weight := 400; end;
+      pfMonoSmall: begin face := 'DejaVu Sans Mono'; sizePt := 8; weight := 400; end;
+      pfMonoBold: begin face := 'DejaVu Sans Mono'; sizePt := 9.25; weight := 700; end;
+      pfIcon: begin face := 'Noto Sans Symbols 2'; sizePt := 9; weight := 400; end;
+      pfIconSmall: begin face := 'Noto Sans Symbols 2'; sizePt := 8; weight := 400; end;
+      pfIconLarge: begin face := 'Noto Sans Symbols 2'; sizePt := 14; weight := 400; end;
+    end;
+    sizePx := sizePt * 96 / 72 * ThemeDpi;
+    FontDescCache[id] := pango_font_description_new;
+    pango_font_description_set_family(FontDescCache[id], PAnsiChar(face));
+    pango_font_description_set_weight(FontDescCache[id], weight);
+    pango_font_description_set_absolute_size(FontDescCache[id], sizePx * PANGO_SCALE);
+    FontHeightCache[id] := 0;
+  end;
+  Result := FontDescCache[id];
+end;
+
+function ThemeFont(id: TThemeFont): HFONT;
+begin
+  { Fonts are handled by Pango on Linux; this remains for API compatibility. }
+  Result := 0;
+end;
+
+function MeasureGraphics: Pcairo_t;
+begin
+  if MeasureCr = nil then
+  begin
+    MeasureSurface := cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 1, 1);
+    MeasureCr := cairo_create(MeasureSurface);
+  end;
+  Result := MeasureCr;
+end;
+
+procedure SetCairoColor(cr: Pcairo_t; color: TColor);
+var
+  c: ARGB;
+begin
+  c := ArgbOf(color);
+  cairo_set_source_rgba(cr,
+    Byte((c shr 16) and $FF) / 255.0,
+    Byte((c shr 8) and $FF) / 255.0,
+    Byte(c and $FF) / 255.0,
+    Byte((c shr 24) and $FF) / 255.0);
+end;
+
+function NewTextLayout(cr: Pcairo_t; const text: UnicodeString; id: TThemeFont): PPangoLayout;
+var
+  utf8: UTF8String;
+begin
+  Result := pango_cairo_create_layout(cr);
+  pango_layout_set_font_description(Result, ThemeFontDesc(id));
+  utf8 := UTF8Encode(text);
+  pango_layout_set_text(Result, PAnsiChar(utf8), Length(utf8));
+end;
+
+function ThemeTextWidthHdc(hdc: HDC; const text: UnicodeString; id: TThemeFont): Integer;
+var
+  layout: PPangoLayout;
+  w, h: LongInt;
+begin
+  Result := 0;
+  if text = '' then Exit;
+  layout := NewTextLayout(MeasureGraphics, text, id);
+  try
+    pango_layout_get_pixel_size(layout, @w, @h);
+    Result := w;
+  finally
+    g_object_unref(layout);
+  end;
+end;
+
+function ThemeTextWidth(const text: UnicodeString; id: TThemeFont): Integer;
+begin
+  Result := ThemeTextWidthHdc(0, text, id);
+end;
+
+function ThemeFontHeight(id: TThemeFont): Integer;
+var
+  layout: PPangoLayout;
+  w, h: LongInt;
+begin
+  if FontHeightCache[id] > 0 then Exit(FontHeightCache[id]);
+  layout := NewTextLayout(MeasureGraphics, 'Ag', id);
+  try
+    pango_layout_get_pixel_size(layout, @w, @h);
+    FontHeightCache[id] := h;
+    Result := h;
+  finally
+    g_object_unref(layout);
+  end;
+end;
+
+function ThemeTextHeight(hdc: HDC; const text: UnicodeString; id: TThemeFont; width: Integer): Integer;
+var
+  layout: PPangoLayout;
+  w, h: LongInt;
+begin
+  Result := 0;
+  if text = '' then Exit;
+  layout := NewTextLayout(MeasureGraphics, text, id);
+  try
+    pango_layout_set_width(layout, Max(1, width) * PANGO_SCALE);
+    pango_layout_set_wrap(layout, PANGO_WRAP_WORD_CHAR);
+    pango_layout_get_pixel_size(layout, @w, @h);
+    Result := h;
+  finally
+    g_object_unref(layout);
+  end;
+end;
+
+function ThemeDrawText(hdc: HDC; const text: UnicodeString; id: TThemeFont; color: TColor;
+  x, y, w, h: Integer; style: TTextStyle): Integer;
+var
+  g: GpGraphics;
+  layout: PPangoLayout;
+  tw, th, drawX, drawY: LongInt;
+  hasWidth: Boolean;
+begin
+  Result := 0;
+  if (text = '') or (w <= 0) or (h <= 0) then Exit;
+  g := nil;
+  if GdipCreateFromHDC(hdc, g) <> 0 then Exit;
+  cairo_save(g);
+  try
+    cairo_rectangle(g, x, y, w, h);
+    cairo_clip(g);
+    layout := NewTextLayout(g, text, id);
+    try
+      hasWidth := False;
+      if tsWordWrap in style then
+      begin
+        pango_layout_set_width(layout, w * PANGO_SCALE);
+        pango_layout_set_wrap(layout, PANGO_WRAP_WORD_CHAR);
+        hasWidth := True;
+      end
+      else if tsEllipsis in style then
+      begin
+        pango_layout_set_width(layout, w * PANGO_SCALE);
+        pango_layout_set_ellipsize(layout, PANGO_ELLIPSIZE_END);
+        pango_layout_set_single_paragraph_mode(layout, True);
+        hasWidth := True;
+      end;
+      if hasWidth then
+      begin
+        if tsCenter in style then pango_layout_set_alignment(layout, PANGO_ALIGN_CENTER)
+        else if tsRight in style then pango_layout_set_alignment(layout, PANGO_ALIGN_RIGHT)
+        else pango_layout_set_alignment(layout, PANGO_ALIGN_LEFT);
+      end;
+      pango_layout_get_pixel_size(layout, @tw, @th);
+      drawX := x;
+      if not hasWidth then
+      begin
+        if tsCenter in style then drawX := x + (w - tw) div 2
+        else if tsRight in style then drawX := x + w - tw;
+      end;
+      if tsVCenter in style then drawY := y + (h - th) div 2 else drawY := y;
+      cairo_move_to(g, drawX, drawY);
+      SetCairoColor(g, color);
+      pango_cairo_show_layout(g, layout);
+      Result := th;
+    finally
+      g_object_unref(layout);
+    end;
+  finally
+    cairo_restore(g);
+  end;
+end;
+
+function ThemeFit(const text: UnicodeString; maxWidth: Integer; id: TThemeFont): UnicodeString;
+var
+  u, t: UnicodeString;
+  n: Integer;
+begin
+  if text = '' then Exit('');
+  u := text;
+  if ThemeTextWidth(u, id) <= maxWidth then Exit(u);
+  n := Length(u);
+  while n > 1 do
+  begin
+    t := Copy(u, 1, n) + '…';
+    if ThemeTextWidth(t, id) <= maxWidth then Exit(t);
+    Dec(n);
+  end;
+  Result := '…';
+end;
+
+function ThemeSpacedText(hdc: HDC; const text: UnicodeString; id: TThemeFont; color: TColor;
+  x, y, spacing: Single): Integer;
+var
+  g: GpGraphics;
+  layout: PPangoLayout;
+  u, ch: UnicodeString;
+  i, cx, tw, th: LongInt;
+begin
+  Result := Round(x);
+  if text = '' then Exit;
+  g := nil;
+  if GdipCreateFromHDC(hdc, g) <> 0 then Exit;
+  cairo_save(g);
+  try
+    SetCairoColor(g, color);
+    u := text;
+    cx := Round(x);
+    for i := 1 to Length(u) do
+    begin
+      ch := u[i];
+      layout := NewTextLayout(g, ch, id);
+      try
+        pango_layout_get_pixel_size(layout, @tw, @th);
+        cairo_move_to(g, cx, y);
+        pango_cairo_show_layout(g, layout);
+        cx := cx + tw + Round(spacing);
+      finally
+        g_object_unref(layout);
+      end;
+    end;
+    Result := cx;
+  finally
+    cairo_restore(g);
+  end;
+end;
+{$ENDIF}
 
 { ------------------------------------------------------------------- GDI+ }
 
@@ -831,6 +1140,7 @@ begin
 end;
 
 initialization
+{$IFDEF MSWINDOWS}
   FillChar(FontCache, SizeOf(FontCache), 0);
   MeasureDC := CreateCompatibleDC(0);
   ThemeDpi := 1.0;
@@ -841,11 +1151,28 @@ initialization
   StartupInput.SuppressExternalCodecs := False;
   if GdiplusStartup(GdiplusToken, @StartupInput, nil) <> 0 then
     GdiplusToken := 0;
+{$ELSE}
+  FillChar(FontDescCache, SizeOf(FontDescCache), 0);
+  FillChar(FontHeightCache, SizeOf(FontHeightCache), 0);
+  ThemeDpi := 1.0;
+  ThemeApply(True);
+{$ENDIF}
 
 finalization
+{$IFDEF MSWINDOWS}
   if MeasureDC <> 0 then DeleteDC(MeasureDC);
   for FontLoop := Low(TThemeFont) to High(TThemeFont) do
     if FontCache[FontLoop] <> 0 then DeleteObject(FontCache[FontLoop]);
   if GdiplusToken <> 0 then GdiplusShutdown(GdiplusToken);
+{$ELSE}
+  for FontLoop := Low(TThemeFont) to High(TThemeFont) do
+    if FontDescCache[FontLoop] <> nil then
+    begin
+      pango_font_description_free(FontDescCache[FontLoop]);
+      FontDescCache[FontLoop] := nil;
+    end;
+  if MeasureCr <> nil then cairo_destroy(MeasureCr);
+  if MeasureSurface <> nil then cairo_surface_destroy(MeasureSurface);
+{$ENDIF}
 
 end.

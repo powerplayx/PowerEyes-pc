@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Launcher for the PowerEyes AppImage.
+set -e
+
+this_dir="$(readlink -f "$(dirname "$0")")"
+export APPDIR="${APPDIR:-$this_dir}"
+
+# Route command-line modes to the console build.  This is done before any
+# GTK initialisation so scans and exports also work without an X11/Wayland
+# display (SSH sessions, cron jobs, CI, ...).
+case "${1:-}" in
+  --scan|--cli|--help|-h|--version|--list-adapters)
+    exec "$this_dir/usr/bin/PowerEyes-cli" "$@"
+    ;;
+esac
+
+# GTK, GIO, Pango and gdk-pixbuf environment for the bundled runtime.
+source "$this_dir/apprun-hooks/linuxdeploy-plugin-gtk.sh"
+
+exec "$this_dir/usr/bin/PowerEyes" "$@"

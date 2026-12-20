@@ -18,9 +18,12 @@ var
   CliOut: THandle = 0;
 
 procedure CliInit;
+{$IFDEF MSWINDOWS}
 var
   h: THandle;
+{$ENDIF}
 begin
+{$IFDEF MSWINDOWS}
   h := GetStdHandle(STD_OUTPUT_HANDLE);
   if (h = 0) or (h = INVALID_HANDLE_VALUE) then
   begin
@@ -29,22 +32,36 @@ begin
       OPEN_EXISTING, 0, 0);
   end;
   CliOut := h;
+{$ELSE}
+  CliOut := 0;
+{$ENDIF}
 end;
 
 procedure CliWrite(const text: string);
+{$IFDEF MSWINDOWS}
 var
   data: RawByteString;
   written: DWORD;
+{$ENDIF}
 begin
+{$IFDEF MSWINDOWS}
   if CliOut = 0 then Exit;
   data := RawByteString(text);
   if Length(data) > 0 then
     WriteFile(CliOut, data[1], Length(data), written, nil);
+{$ELSE}
+  Write(text);
+  Flush(Output);
+{$ENDIF}
 end;
 
 procedure CliWriteLn(const text: string);
 begin
+{$IFDEF MSWINDOWS}
   CliWrite(text + #13#10);
+{$ELSE}
+  CliWrite(text + LineEnding);
+{$ENDIF}
 end;
 
 function PadRight(const text: string; width: Integer): string;
@@ -64,11 +81,11 @@ end;
 function HelpText: string;
 begin
   Result :=
-    'PowerEyes ' + PE_APP_VERSION + ' — LAN device discovery for Windows' + LineEnding +
+    'PowerEyes ' + PE_APP_VERSION + ' — LAN device discovery for Windows and Linux' + LineEnding +
     LineEnding +
     'USAGE' + LineEnding +
-    '  PowerEyes.exe                         Launch the graphical app (auto-scans your LAN)' + LineEnding +
-    '  PowerEyes.exe --scan [range] [options]' + LineEnding +
+    '  PowerEyes                              Launch the graphical app (auto-scans your LAN)' + LineEnding +
+    '  PowerEyes --scan [range] [options]' + LineEnding +
     LineEnding +
     'OPTIONS' + LineEnding +
     '  --scan [range]      CIDR (192.168.1.0/24), range (192.168.1.1-254) or single IP.' + LineEnding +
@@ -84,9 +101,9 @@ begin
     '  --help              Show this help.' + LineEnding +
     LineEnding +
     'EXAMPLES' + LineEnding +
-    '  PowerEyes.exe --scan 192.168.1.0/24 --out inventory.json' + LineEnding +
-    '  PowerEyes.exe --scan 192.168.1.1-120 --out report.html' + LineEnding +
-    '  PowerEyes.exe --scan --adapter Wi-Fi --out lan.csv';
+    '  PowerEyes --scan 192.168.1.0/24 --out inventory.json' + LineEnding +
+    '  PowerEyes --scan 192.168.1.1-120 --out report.html' + LineEnding +
+    '  PowerEyes --scan --adapter Wi-Fi --out lan.csv';
 end;
 
 function FindAdapterByFilter(adapters: TAdapterList; const filter: string): TAdapterInfo;

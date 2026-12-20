@@ -7,7 +7,7 @@ unit pe_types;
 interface
 
 uses
-  SysUtils, Classes, Math, DateUtils, Windows, SyncObjs;
+  SysUtils, Classes, Math, DateUtils, LCLType, SyncObjs;
 
 const
   PE_APP_NAME = 'PowerEyes';

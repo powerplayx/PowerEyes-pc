@@ -1610,8 +1610,10 @@ begin
     begin
       GdipSaveGraphics(g, savedDC);
       GdipSetClipRect(g, 1, clipTop, Width - 2, clipH, CombineModeIntersect);
+{$IFDEF MSWINDOWS}
       hdcState := SaveDC(dc);
       IntersectClipRect(dc, 0, clipTop, Width, clipTop + clipH);
+{$ENDIF}
       savedDC := 1;
       DrawBlocks(g, dc);
       if FScrollVisible and (FThumbRect.Right > FThumbRect.Left) then
@@ -1630,7 +1632,9 @@ begin
       end;
       GdipResetClip(g);
       GdipRestoreGraphics(g, savedDC);
+{$IFDEF MSWINDOWS}
       RestoreDC(dc, hdcState);
+{$ENDIF}
       savedDC := 0;
     end;
     p := S(FPad);
@@ -2019,7 +2023,7 @@ begin
     DrawLogo(g, p, S(26), logoSize, logoSize);
     tx := p + logoSize + S(18);
     ThemeDrawText(dc, 'PowerEyes', pfBrand, Pal.Text, tx, S(26), w - tx - p, S(30), []);
-    ThemeDrawText(dc, 'LAN discovery, Wi-Fi & Bluetooth analysis for Windows', pfBody, Pal.Dim, tx, S(58),
+    ThemeDrawText(dc, 'LAN discovery, Wi-Fi & Bluetooth analysis for Windows and Linux', pfBody, Pal.Dim, tx, S(58),
       w - tx - p, S(22), [tsEllipsis]);
     ver := 'Version ' + PE_APP_VERSION + '  ·  build ' + IntToStr(PE_BUILD_NUMBER);
     vsW := ThemeTextWidth(ver, pfSmallStrong);

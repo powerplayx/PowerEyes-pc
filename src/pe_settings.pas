@@ -46,8 +46,15 @@ function AppDataDir: string;
 var
   base: string;
 begin
+{$IFDEF MSWINDOWS}
   base := GetEnvironmentVariable('APPDATA');
   if base = '' then base := GetEnvironmentVariable('USERPROFILE') + '\.config';
+{$ELSE}
+  base := GetEnvironmentVariable('XDG_CONFIG_HOME');
+  if base = '' then
+    base := IncludeTrailingPathDelimiter(GetEnvironmentVariable('HOME')) + '.config';
+  if base = '' then base := GetCurrentDir;
+{$ENDIF}
   Result := IncludeTrailingPathDelimiter(base) + 'PowerEyes';
 end;
 

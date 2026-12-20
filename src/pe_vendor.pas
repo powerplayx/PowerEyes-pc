@@ -22,14 +22,75 @@ var
   VendorCountValue: Integer = 0;
   VendorLock: TRTLCriticalSection;
 
+procedure ParseVendorRaw(const raw: string);
+var
+  line, prefix, org: string;
+  i, startPos, tabPos, n: Integer;
+begin
+  startPos := 1;
+  n := Length(raw);
+  for i := 1 to n + 1 do
+  begin
+    if (i > n) or (raw[i] = #10) then
+    begin
+      line := Copy(raw, startPos, i - startPos);
+      if (line <> '') and (line[Length(line)] = #13) then
+        SetLength(line, Length(line) - 1);
+      tabPos := Pos(#9, line);
+      if tabPos > 1 then
+      begin
+        prefix := UpperCase(Trim(Copy(line, 1, tabPos - 1)));
+        org := Trim(Copy(line, tabPos + 1, MaxInt));
+        if (prefix <> '') and (org <> '') and (Length(prefix) <= 9) then
+          Vendors.Add(prefix + '=' + org);
+      end;
+      startPos := i + 1;
+    end;
+  end;
+end;
+
+{$IFNDEF MSWINDOWS}
+function FindVendorFile: string;
+var
+  exeDir: string;
+
+  function Candidate(const path: string): string;
+  begin
+    if FileExists(path) then Result := path else Result := '';
+  end;
+
+begin
+  Result := '';
+  exeDir := IncludeTrailingPathDelimiter(ExtractFilePath(ExpandFileName(ParamStr(0))));
+  Result := Candidate(exeDir + 'vendor.tsv');
+  if Result <> '' then Exit;
+  Result := Candidate(exeDir + '../share/PowerEyes/vendor.tsv');
+  if Result <> '' then Exit;
+  Result := Candidate(exeDir + 'resources/vendor.tsv');
+  if Result <> '' then Exit;
+  Result := Candidate(IncludeTrailingPathDelimiter(GetCurrentDir) + 'resources/vendor.tsv');
+  if Result <> '' then Exit;
+  if GetEnvironmentVariable('APPDIR') <> '' then
+  begin
+    Result := Candidate(IncludeTrailingPathDelimiter(GetEnvironmentVariable('APPDIR')) +
+      'usr/share/PowerEyes/vendor.tsv');
+    if Result <> '' then Exit;
+  end;
+  Result := Candidate('/usr/share/PowerEyes/vendor.tsv');
+end;
+{$ENDIF}
+
 procedure InternalLoad;
 var
+  raw: string;
+{$IFDEF MSWINDOWS}
   hMod, hRes, hData: THandle;
   pData: Pointer;
   size: DWORD;
-  raw, line, prefix, org: string;
-  i, startPos, tabPos, n: Integer;
-  c: Char;
+{$ELSE}
+  path: string;
+  sl: TStringList;
+{$ENDIF}
 begin
   if Vendors <> nil then Exit;
   Vendors := TStringList.Create;
@@ -37,7 +98,9 @@ begin
   Vendors.CaseSensitive := False;
   Vendors.Duplicates := dupIgnore;
   Vendors.NameValueSeparator := '=';
+  raw := '';
   try
+{$IFDEF MSWINDOWS}
     hMod := GetModuleHandleW(nil);
     hRes := FindResourceW(hMod, LPCWSTR(PtrUInt(VENDOR_RESOURCE_ID)), LPCWSTR(PtrUInt(10)));
     if hRes <> 0 then
@@ -49,28 +112,22 @@ begin
       begin
         SetLength(raw, size);
         Move(pData^, raw[1], size);
-        startPos := 1;
-        n := Length(raw);
-        for i := 1 to n + 1 do
-        begin
-          if (i > n) or (raw[i] = #10) then
-          begin
-            line := Copy(raw, startPos, i - startPos);
-            if (line <> '') and (line[Length(line)] = #13) then
-              SetLength(line, Length(line) - 1);
-            tabPos := Pos(#9, line);
-            if tabPos > 1 then
-            begin
-              prefix := UpperCase(Trim(Copy(line, 1, tabPos - 1)));
-              org := Trim(Copy(line, tabPos + 1, MaxInt));
-              if (prefix <> '') and (org <> '') and (Length(prefix) <= 9) then
-                Vendors.Add(prefix + '=' + org);
-            end;
-            startPos := i + 1;
-          end;
-        end;
       end;
     end;
+{$ELSE}
+    path := FindVendorFile;
+    if path <> '' then
+    begin
+      sl := TStringList.Create;
+      try
+        sl.LoadFromFile(path);
+        raw := sl.Text;
+      finally
+        sl.Free;
+      end;
+    end;
+{$ENDIF}
+    if raw <> '' then ParseVendorRaw(raw);
   except
     { A missing vendor table only costs the friendly manufacturer name. }
   end;
