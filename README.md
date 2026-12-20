@@ -2,11 +2,11 @@
 
 **See every device on your LAN.** PowerEyes is a native Windows desktop app that discovers live hosts on your local network and tells you what they are: IP and MAC address, manufacturer, host names, operating system, device type, open services and web interfaces.
 
-This repository is a **Free Pascal / Lazarus port** of [PowerEyes-win](https://github.com/powerplayx/PowerEyes-win). The original is a .NET Framework WinForms application written in C#. This port keeps the same visual language, workflow, dark/light themes, exports and command-line interface, but is implemented in Object Pascal with the Lazarus Component Library and custom GDI+ drawing. It produces a single native executable and needs no .NET runtime. The Lazarus edition also adds a built-in **Wi-Fi Analyzer** tab for surveying nearby wireless access points.
+This repository is a **Free Pascal / Lazarus port** of [PowerEyes-win](https://github.com/powerplayx/PowerEyes-win). The original is a .NET Framework WinForms application written in C#. This port keeps the same visual language, workflow, dark/light themes, exports and command-line interface, but is implemented in Object Pascal with the Lazarus Component Library and custom GDI+ drawing. It produces a single native executable and needs no .NET runtime. The Lazarus edition also adds built-in **Wi-Fi Analyzer** and **Bluetooth Analyzer** tabs for surveying nearby wireless access points and Bluetooth devices.
 
 **Public repository:** [github.com/powerplayx/PowerEyes-lazarus](https://github.com/powerplayx/PowerEyes-lazarus)
 
-**Current public version:** PowerEyes **0.92** (build 2) — version rule `0.9 + build / 100`. The upstream PowerEyes-win 1.22 feature baseline remains the reference for the LAN scanner.
+**Current public version:** PowerEyes **1.2** (build 30) — version rule `0.9 + build / 100`. The upstream PowerEyes-win 1.22 feature baseline remains the reference for the LAN scanner.
 
 ![PowerEyes — dark theme](docs/screenshot.png)
 
@@ -26,7 +26,7 @@ This repository is a **Free Pascal / Lazarus port** of [PowerEyes-win](https://g
 2. PowerEyes selects the active IPv4 adapter, fills in the adapter's subnet and starts scanning automatically.
 3. Watch hosts appear in the inventory. Select a device to inspect its addresses, services and discovery records.
 4. Use **Export** to save CSV, JSON or an HTML report.
-5. Switch to **Wi-Fi Analyzer** in the top bar (or press `F6`) to survey nearby wireless access points. Use **Refresh** or `F5` there to scan immediately.
+5. Switch to **Wi-Fi Analyzer** or **Bluetooth Analyzer** in the top bar (or press `F6` to cycle through Inventory, Wi-Fi Analyzer and Bluetooth Analyzer). Use **Refresh** or `F5` in either analyzer to scan immediately.
 6. Click the sun/moon button in the top bar (or press `Ctrl+T`) to switch between dark and light themes.
 
 No administrator rights are needed. Settings are stored in `%APPDATA%\PowerEyes\settings.ini`. The app is English-only, has no telemetry or cloud dependency and works offline apart from probes sent to your own LAN.
@@ -47,6 +47,7 @@ No administrator rights are needed. Settings are stored in `%APPDATA%\PowerEyes\
 | **Open services** | Deep scan probes 40 common TCP ports; quick scan probes 15. Plain-HTTP web servers are asked for `<title>` and `Server`; line banners are read from SSH/FTP/SMTP-style services. |
 | **Fingerprinting** | Device type and OS guesses from ports, TTL, vendor, host names, UPnP descriptions, HTTP metadata, mDNS service types and discovery sources. |
 | **Wi-Fi Analyzer** | Nearby access points with SSID/BSSID, signal percentage and RSSI, channel and band (2.4/5/6 GHz), security and cipher, radio/PHY type, connected marker, per-band channel overview, band filters, sortable network list and auto-refresh. Uses the Windows Native WLAN API. |
+| **Bluetooth Analyzer** | Classic Bluetooth inquiry plus Bluetooth LE advertisements: names, address, device type, transport, signal and RSSI, manufacturer data, service UUIDs, address type, pairing state, filters, signal overview, sortable device list, details card and auto-refresh. Uses the Windows Bluetooth API and WinRT Bluetooth LE watcher. |
 | **Results** | Search, category chips, sortable columns, radar visual, fixed-header details inspector with scrolling records and clickable web services, right-click menu, clipboard copy and CSV/JSON/HTML export. |
 | **Themes** | Dark and light palettes, a theme button, `Ctrl+T`, and DWM dark title bar on Windows 10/11 where supported. The choice is saved. |
 | **CLI** | The same executable can run scans headlessly and write `.json`, `.csv` or `.html` output. |
@@ -63,7 +64,7 @@ Device types include **Router / Gateway**, **Windows PC**, **Linux PC**, **Mac**
 
 ### Wi-Fi Analyzer
 
-Click **Wi-Fi Analyzer** in the top bar, or press `F6`, to switch away from the LAN inventory. The Wi-Fi view uses the whole window and has its own header, filters and auto-refresh toggle.
+Click **Wi-Fi Analyzer** in the top bar, or press `F6` until it is active, to switch away from the LAN inventory. The Wi-Fi view uses the whole window and has its own header, filters and auto-refresh toggle.
 
 - **Channel overview** — every access point is drawn as a signal bar at its channel in the 2.4 GHz, 5 GHz or 6 GHz row. All three band rows are always shown. Bar colours identify the band. Click any bar to select that access point.
 - **Band filters** — **All**, **2.4 GHz**, **5 GHz** and **6 GHz** chips show totals and restrict both the graph and the network list. Totals in the chips and header always reflect all currently visible networks.
@@ -73,12 +74,25 @@ Click **Wi-Fi Analyzer** in the top bar, or press `F6`, to switch away from the 
 - **Hidden networks** — access points that do not advertise an SSID appear as **Hidden network** with their BSSID, channel and signal. Their security cannot be determined from the Windows list and is shown as **Hidden**.
 - **Requirements** — the Windows Wireless AutoConfig service (`WlanSvc`) must be running and a wireless adapter must exist. On recent Windows 11 builds, desktop apps may need Location access (`Settings > Privacy & security > Location`) to read nearby-network data. If access is denied, the analyzer reports the error instead of showing empty results.
 
+### Bluetooth Analyzer
+
+Click **Bluetooth Analyzer** in the top bar, or press `F6` until it is active. Like the Wi-Fi view, it fills the window and has its own header, filters, signal overview, device list, details card and auto-refresh toggle.
+
+- **Discovery** — the analyzer runs a classic Bluetooth inquiry and listens for Bluetooth LE advertisements at the same time. Classic discovery returns paired, remembered, connected and in-range devices that answer the inquiry. Bluetooth LE advertisements supply local names, manufacturer data, service UUIDs, appearance, TX power and RSSI. A device seen through both paths is merged into one row labelled **LE + Classic**.
+- **Signal overview** — up to five of the strongest visible Bluetooth LE devices are plotted on a horizontal RSSI bar chart. Click a row in the chart to select that device.
+- **Filters** — **All**, **Bluetooth LE**, **Classic** and **Connected** chips restrict both the chart and the device list. Dual-mode devices count in both the Bluetooth LE and Classic totals; **All** counts unique addresses.
+- **Device list** — click **DEVICE**, **SIGNAL**, **TYPE** or **STATUS** column headers to sort; click again to reverse. Rows show the device name (or a descriptive fallback), address, type and category, transport and status. Classic inquiry does not report signal strength, so those rows show **No RSSI** and sort after devices with a known signal. The list scrolls with the mouse wheel or its scrollbar.
+- **Details card** — shows the selected device's signal meter and RSSI when available, address, address type, transport, vendor (from the IEEE OUI table or the Bluetooth LE company ID), advertisement type, manufacturer data, service UUIDs, TX power, class of device, pairing/remembered state and timestamps when reported.
+- **Auto refresh** — when enabled (the default) scans run back-to-back while the view is active, with a short pause after each scan. Turning it off freezes the current data; press **Refresh** or `F5` to scan on demand. Scanning state is shown in the header, the button and the list title.
+- **Requirements** — Bluetooth must be switched on. On recent Windows 11 builds, desktop apps may need Location access (`Settings > Privacy & security > Location`) to receive nearby Bluetooth LE advertisements. If both discovery methods fail, the analyzer reports the error; if only one path is unavailable, the other path still supplies results.
+- **Read-only** — the analyzer never pairs, bonds, connects to or sends data to a device. It only asks the local radio for discovery information. Bluetooth LE addresses can be randomized by the advertiser, so a physical device may reappear under a new address on a later refresh.
+
 ### Keyboard shortcuts
 
 | Key | Action |
 |---|---|
-| `F5` | Inventory: start a LAN scan, or stop the current one. Wi-Fi Analyzer: refresh now. |
-| `F6` | Switch between Inventory and Wi-Fi Analyzer |
+| `F5` | Inventory: start a LAN scan, or stop the current one. Analyzers: refresh now. |
+| `F6` | Cycle views: Inventory → Wi-Fi Analyzer → Bluetooth Analyzer |
 | `Esc` | Stop a running LAN scan (Inventory) |
 | `Ctrl+F` | Focus search (Inventory) |
 | `Ctrl+E` | Export inventory (Inventory) |
@@ -119,7 +133,7 @@ PowerEyes.exe --list-adapters
 
 **Exit codes:** `0` success, `1` scan was stopped, `2` invalid arguments/range or no adapter.
 
-The Wi-Fi Analyzer is currently available in the graphical app only; the CLI continues to scan the LAN inventory with `--scan`. A LAN scan keeps running in the background if you switch to the analyzer.
+The Wi-Fi and Bluetooth Analyzers are currently available in the graphical app only; the CLI continues to scan the LAN inventory with `--scan`. A LAN scan keeps running in the background if you switch to an analyzer.
 
 ---
 
@@ -153,7 +167,7 @@ The script:
 2. recompiles `resources\PowerEyes.rc` into `resources\PowerEyes.res` (icon, manifest, vendor table, version info);
 3. builds `PowerEyes.lpi` in the `Release` configuration (GDI+ LCL target, `-FcUTF8`, optimization level 1);
 4. strips debug information from the executable;
-5. writes `dist\PowerEyes.exe` and packages `dist\PowerEyes-0.92-win64.zip`.
+5. writes `dist\PowerEyes.exe` and packages `dist\PowerEyes-1.2-win64.zip`.
 
 Build options: `-SkipResources` reuses the checked-in `.res`, `-NoZip` skips the portable zip, and `-LazarusDir <path>` overrides auto-detection.
 
@@ -183,6 +197,8 @@ PowerEyes-lazarus/
 │  ├─ pe_views.pas       device list, details inspector, About dialog
 │  ├─ pe_wlan.pas        Windows Native WLAN API bindings and per-BSSID scan worker
 │  ├─ pe_wifi.pas        Wi-Fi Analyzer view: channel graph, network list and details
+│  ├─ pe_bt.pas          Classic Bluetooth inquiry and WinRT Bluetooth LE advertisement watcher
+│  ├─ pe_bluetooth.pas   Bluetooth Analyzer view: signal chart, device list and details
 │  └─ pe_main.pas        main window, scan lifecycle, interactions, export/save dialogs
 ├─ resources/             icon, manifest, RC script, prebuilt .res, vendor.tsv
 ├─ docs/                  screenshots and icon preview
@@ -214,6 +230,14 @@ The vendor table is the compressed-extract source from the upstream project, con
 - The UI filters and sorts the result locally. Band chips, column sorting, keyboard navigation, graph-click selection, auto-refresh and the detail card do not rescan the network themselves.
 - Auto-refresh starts an asynchronous scan and schedules the next one after the current scan finishes, so it never overlaps its own worker.
 
+### Bluetooth Analyzer internals
+
+- A worker thread performs both discovery paths in one scan. Classic discovery uses the Windows Bluetooth API (`BluetoothFindFirstRadio` / `BluetoothFindFirstDevice` with an active inquiry, a 2.56-second inquiry timeout, and the paired, remembered, connected and unknown-device flags). It returns addresses, names, class of device, connection/auth flags and timestamps.
+- Bluetooth LE discovery uses the Windows Runtime `BluetoothLEAdvertisementWatcher` with active scanning and extended-advertisement support where available. The worker thread initializes the Windows Runtime in multithreaded mode, registers a small agile COM delegate for `Received`, and collects advertisements while the classic inquiry runs. The two paths are merged by address, so a dual-mode device appears once as **LE + Classic**.
+- Advertisement parsing reads the local name, service UUIDs, manufacturer data (company ID plus payload), appearance, TX power and RSSI. Standard GATT service UUIDs and the Bluetooth class-of-device/appearance fields provide a best-effort device type. Known Bluetooth SIG company IDs get a friendly name; classic and public addresses also use the bundled IEEE OUI table.
+- Signal percentage is derived from RSSI as `2 × (RSSI + 100)`, clamped to 0–100; it is a rough proximity indicator, not a calibrated measurement. Classic inquiry does not expose RSSI.
+- The UI filters and sorts locally. Auto-refresh starts a new worker only after the previous one has been detached, so scans never overlap.
+
 ### Scope and accuracy
 
 - ARP only resolves hosts on the local layer-2 segment. Hosts behind a router, VPN or client-isolated Wi-Fi may be invisible.
@@ -223,6 +247,7 @@ The vendor table is the compressed-extract source from the upstream project, con
 - Deep scans of large ranges (up to 4,096 addresses) take longer, especially when many hosts ignore ICMP. Start with a `/24` or a smaller range.
 - The Wi-Fi Analyzer shows what the local adapter and Windows can see. Signal percentages are driver estimates, not calibrated measurements; scanning multiple bands can take several seconds, and neighboring access points may appear or disappear between refreshes. The analyzer does not join networks, perform deauthentication, capture packets, or report channel width or negotiated data rate.
 - Only SSIDs advertised by an access point can be shown; hidden SSIDs appear as **Hidden network** with unknown security.
+- The Bluetooth Analyzer shows what the local radio, Windows device database and nearby advertisers expose. Classic inquiry reports presence and device metadata but no signal strength; Bluetooth LE advertisements may omit names or use rotating random addresses. Some devices are silent or only advertise while in pairing mode. The analyzer does not pair, connect, capture packets or transmit to devices.
 
 ### Differences from the upstream .NET application
 
@@ -230,6 +255,7 @@ The vendor table is the compressed-extract source from the upstream project, con
 - **HTTPS ports are detected and can be opened in your browser**, but TLS page title and `Server` header fingerprinting is not performed by this port. HTTP metadata and line banners are fetched for plaintext services.
 - mDNS queries request unicast replies on an ephemeral UDP socket (the QU bit), which works on networks where binding port 5353 or multicast delivery is restricted. Devices that only answer via multicast without honoring QU may be missed.
 - The **Wi-Fi Analyzer** is an addition in this Lazarus edition; upstream 1.22 is a LAN scanner only. It uses the Windows Native WLAN API, not a third-party Wi-Fi library. Its data is not part of the LAN CLI/export formats.
+- The **Bluetooth Analyzer** is another addition in this Lazarus edition. It combines the Windows classic Bluetooth inquiry API with the Windows Runtime Bluetooth LE advertisement watcher. Its data is not part of the LAN CLI/export formats, and it does not pair or connect to devices.
 - No MSI installer is included; the portable executable and zip are the deliverables.
 - Unhandled exceptions are left to the LCL runtime rather than written to the dedicated `%APPDATA%\PowerEyes\power-eyes.log` file used by the upstream app.
 - Build configuration, tooling and documentation are adapted for Lazarus/FPC.
@@ -241,8 +267,9 @@ The vendor table is the compressed-extract source from the upstream project, con
 - Vendor lookup is local and bundled; there is no telemetry, cloud service or auto-update.
 - Scans send ARP, ICMP echo, DNS, NetBIOS, mDNS, SSDP, TCP connection attempts and, where relevant, HTTP requests to addresses in the target range. Network monitoring or endpoint security tools may log or block these probes. This is normal LAN discovery behavior.
 - The Wi-Fi Analyzer asks Windows for nearby wireless network information through the local WLAN service. Nothing from this scan is sent to a server; it is displayed locally and is not included in the LAN export formats.
+- The Bluetooth Analyzer asks the local Bluetooth radio for discovery information and Bluetooth LE advertisements. Nothing is sent to a server, no device is paired or connected, and results are not included in exports.
 - No administrator privileges are requested; the app runs as the signed-in user.
-- Closing the app during a LAN or Wi-Fi scan cancels the pending work and saves settings.
+- Closing the app during a LAN, Wi-Fi or Bluetooth scan cancels the pending work and saves settings.
 
 ---
 

@@ -107,7 +107,14 @@ if (-not $NoZip) {
     $versionFile = Get-Content -LiteralPath 'version.json' -Raw | ConvertFrom-Json
     $build = [int]$versionFile.build
     $total = 90 + $build
-    $version = '{0}.{1:00}' -f [int][math]::Floor($total / 100), ($total % 100)
+    $major = [int][math]::Floor($total / 100)
+    $minor = $total % 100
+    if (($minor % 10) -eq 0) {
+        $version = '{0}.{1}' -f $major, ($minor / 10)
+    }
+    else {
+        $version = '{0}.{1:00}' -f $major, $minor
+    }
     $staging = Join-Path $root 'build\package'
     if (Test-Path -LiteralPath $staging) { Remove-Item -LiteralPath $staging -Recurse -Force }
     New-Item -ItemType Directory -Force -Path $staging | Out-Null

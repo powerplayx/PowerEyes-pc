@@ -235,7 +235,7 @@ type
     FPulse: Boolean;
     FAboutHover, FThemeHover: Boolean;
     FAboutRect, FThemeRect: TRect;
-    FInventoryTabRect, FWifiTabRect: TRect;
+    FInventoryTabRect, FWifiTabRect, FBluetoothTabRect: TRect;
     FViewIndex, FTabHover: Integer;
     FOnAboutClicked, FOnThemeClicked: TNotifyEvent;
     FOnViewChanged: TViewTabEvent;
@@ -1743,6 +1743,7 @@ begin
   FTabHover := -1;
   FInventoryTabRect := MakeRect(0, 0, 0, 0);
   FWifiTabRect := MakeRect(0, 0, 0, 0);
+  FBluetoothTabRect := MakeRect(0, 0, 0, 0);
   FTimer := TTimer.Create(Self);
   FTimer.Interval := 520;
   FTimer.Enabled := False;
@@ -1794,7 +1795,7 @@ end;
 procedure TTopBar.SetViewIndex(value: Integer);
 begin
   if value < 0 then value := 0;
-  if value > 1 then value := 1;
+  if value > 2 then value := 2;
   if FViewIndex = value then Exit;
   FViewIndex := value;
   Invalidate;
@@ -1806,7 +1807,7 @@ var
   g: GpGraphics;
   logoSize, textX, aboutW, aboutH, themeSize, chipRight, chipMinLeft, chipW, dotX, dotY: Integer;
   st, iw, aw, tw, chipLeft, chipTop, chipH: Integer;
-  tabH, tabTop, tabX, tabW1, tabW2, tabInnerX, glyphW, textW: Integer;
+  tabH, tabTop, tabX, tabW1, tabW2, tabW3, tabInnerX, glyphW, textW: Integer;
   toneColor, iconColor: TColor;
   glowR, dotSize: Single;
   themeGlyph: string;
@@ -1865,7 +1866,7 @@ begin
     ThemeSpacedText(dc, 'LAN DISCOVERY SUITE', pfTiny, MixColor(Pal.Accent, Pal.TopBar, 40 / 255),
       textX + 1, S(32), SF(0.9));
 
-    { View tabs: Inventory and Wi-Fi Analyzer. }
+    { View tabs: Inventory, Wi-Fi Analyzer and Bluetooth Analyzer. }
     tabH := S(30);
     tabTop := (Height - tabH) div 2;
     tabX := S(232);
@@ -1873,11 +1874,16 @@ begin
       ThemeTextWidth('Inventory', pfSmallStrong) + S(13);
     tabW2 := S(11) + ThemeTextWidth(GLYPH_WIFI, pfIconSmall) + S(7) +
       ThemeTextWidth('Wi-Fi Analyzer', pfSmallStrong) + S(14);
+    tabW3 := S(11) + ThemeTextWidth(GLYPH_BLUETOOTH, pfIconSmall) + S(7) +
+      ThemeTextWidth('Bluetooth Analyzer', pfSmallStrong) + S(14);
     FInventoryTabRect := MakeRect(tabX, tabTop, tabX + tabW1, tabTop + tabH);
     FWifiTabRect := MakeRect(FInventoryTabRect.Right + S(6), tabTop,
       FInventoryTabRect.Right + S(6) + tabW2, tabTop + tabH);
+    FBluetoothTabRect := MakeRect(FWifiTabRect.Right + S(6), tabTop,
+      FWifiTabRect.Right + S(6) + tabW3, tabTop + tabH);
     DrawViewTab(FInventoryTabRect, 0, GLYPH_LIST, 'Inventory');
     DrawViewTab(FWifiTabRect, 1, GLYPH_WIFI, 'Wi-Fi Analyzer');
+    DrawViewTab(FBluetoothTabRect, 2, GLYPH_BLUETOOTH, 'Bluetooth Analyzer');
 
     aboutW := S(72); aboutH := S(30);
     FAboutRect := MakeRect(Width - S(18) - aboutW, (Height - aboutH) div 2, Width - S(18),
@@ -1954,16 +1960,18 @@ end;
 procedure TTopBar.MouseMove(Shift: TShiftState; X, Y: Integer);
 var
   insideAbout, insideTheme, stateChanged: Boolean;
-  insideInventory, insideWifi, insideTab: Boolean;
+  insideInventory, insideWifi, insideBluetooth, insideTab: Boolean;
   tabIndex: Integer;
 begin
   insideAbout := RectsIntersect(FAboutRect, X, Y);
   insideTheme := RectsIntersect(FThemeRect, X, Y);
   insideInventory := RectsIntersect(FInventoryTabRect, X, Y);
   insideWifi := RectsIntersect(FWifiTabRect, X, Y);
-  insideTab := insideInventory or insideWifi;
+  insideBluetooth := RectsIntersect(FBluetoothTabRect, X, Y);
+  insideTab := insideInventory or insideWifi or insideBluetooth;
   if insideInventory then tabIndex := 0
   else if insideWifi then tabIndex := 1
+  else if insideBluetooth then tabIndex := 2
   else tabIndex := -1;
   stateChanged := (insideAbout <> FAboutHover) or (insideTheme <> FThemeHover) or
     (tabIndex <> FTabHover);
@@ -1999,7 +2007,8 @@ begin
   begin
     pickedTab := -1;
     if RectsIntersect(FInventoryTabRect, X, Y) then pickedTab := 0
-    else if RectsIntersect(FWifiTabRect, X, Y) then pickedTab := 1;
+    else if RectsIntersect(FWifiTabRect, X, Y) then pickedTab := 1
+    else if RectsIntersect(FBluetoothTabRect, X, Y) then pickedTab := 2;
     if pickedTab >= 0 then
     begin
       FViewIndex := pickedTab;

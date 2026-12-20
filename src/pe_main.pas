@@ -10,7 +10,7 @@ uses
   SysUtils, Classes, Graphics, Controls, Forms, Dialogs, ExtCtrls, StdCtrls, LCLType, Windows,
   Clipbrd, ShellApi,
   pe_types, pe_theme, pe_gdiplus, pe_controls, pe_views, pe_scanner, pe_export, pe_settings,
-  pe_net, pe_ports, pe_mdns, pe_wifi;
+  pe_net, pe_ports, pe_mdns, pe_wifi, pe_bluetooth;
 
 type
   TMainForm = class(TForm)
@@ -28,6 +28,7 @@ type
     FDeviceList: TDeviceListControl;
     FDetails: TDetailsPanel;
     FWiFi: TWiFiAnalyzerControl;
+    FBluetooth: TBluetoothAnalyzerControl;
     FViewMode: Integer;
     FScanTimer, FAutoScanTimer, FStatusTimer: TTimer;
     FDevices: TStringList;
@@ -199,6 +200,11 @@ begin
   FWiFi.Color := Pal.Bg;
   FWiFi.Visible := False;
 
+  FBluetooth := TBluetoothAnalyzerControl.Create(Self);
+  FBluetooth.Parent := Self;
+  FBluetooth.Color := Pal.Bg;
+  FBluetooth.Visible := False;
+
   FScanTimer := TTimer.Create(Self);
   FScanTimer.Interval := 50;
   FScanTimer.Enabled := False;
@@ -259,6 +265,7 @@ begin
   FScanTimer.Enabled := False;
   FAutoScanTimer.Enabled := False;
   if FWiFi <> nil then FWiFi.SetActive(False);
+  if FBluetooth <> nil then FBluetooth.SetActive(False);
   ClearDeviceStore;
   FDevices.Free;
   FCurrentTarget.Free;
@@ -266,6 +273,8 @@ begin
   FSettings.Free;
   FWiFi.Free;
   FWiFi := nil;
+  FBluetooth.Free;
+  FBluetooth := nil;
   inherited Destroy;
 end;
 
@@ -283,6 +292,7 @@ begin
   FScanTimer.Enabled := False;
   FStatusTimer.Enabled := False;
   if FWiFi <> nil then FWiFi.SetActive(False);
+  if FBluetooth <> nil then FBluetooth.SetActive(False);
   if FWorker <> nil then
   begin
     FWorker.CancelScan;
@@ -319,7 +329,7 @@ begin
   if g = nil then Exit;
   try
     GpFillRect(g, Pal.Bg, 0, 0, ClientWidth, ClientHeight);
-    if FViewMode = 1 then Exit;
+    if FViewMode <> 0 then Exit;
     if (FMainW <= 0) or (FHeaderSearchX <= 0) then Exit;
     titleText := 'Network inventory';
     titleH := S(26);
@@ -344,13 +354,14 @@ var
   exportW, exportH, gapX, searchW, searchX, searchY, listTop: Integer;
 begin
   if (FTopBar = nil) or (FSidebar = nil) or (FSearchBox = nil) or (FExportButton = nil) or
-     (FFilterChips = nil) or (FDeviceList = nil) or (FDetails = nil) or (FWiFi = nil) then Exit;
+     (FFilterChips = nil) or (FDeviceList = nil) or (FDetails = nil) or (FWiFi = nil) or
+     (FBluetooth = nil) then Exit;
   w := ClientWidth;
   h := ClientHeight;
   topH := S(56);
   FTopBar.SetBounds(0, 0, w, topH);
 
-  if FViewMode = 1 then
+  if FViewMode >= 1 then
   begin
     FSidebar.Visible := False;
     FSearchBox.Visible := False;
@@ -358,8 +369,11 @@ begin
     FFilterChips.Visible := False;
     FDeviceList.Visible := False;
     FDetails.Visible := False;
-    FWiFi.Visible := True;
+    FWiFi.Visible := FViewMode = 1;
+    FBluetooth.Visible := FViewMode = 2;
     FWiFi.SetBounds(S(16), topH + S(8), Max(S(300), w - S(32)),
+      Max(S(300), h - topH - S(18)));
+    FBluetooth.SetBounds(S(16), topH + S(8), Max(S(300), w - S(32)),
       Max(S(300), h - topH - S(18)));
     FMainX := 0;
     FMainY := 0;
@@ -370,6 +384,7 @@ begin
   end;
 
   FWiFi.Visible := False;
+  FBluetooth.Visible := False;
   FSidebar.Visible := True;
   FSearchBox.Visible := True;
   FExportButton.Visible := True;
@@ -544,6 +559,7 @@ begin
   FDeviceList.ApplyTheme;
   FDetails.ApplyTheme;
   FWiFi.ApplyTheme;
+  FBluetooth.ApplyTheme;
   ApplyDarkTitleBar(Handle, ThemeIsDark);
   Invalidate;
   Update;
@@ -561,12 +577,13 @@ procedure TMainForm.FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftSta
 begin
   if Key = VK_F6 then
   begin
-    SetViewMode(1 - FViewMode);
+    SetViewMode((FViewMode + 1) mod 3);
     Key := 0;
   end
   else if Key = VK_F5 then
   begin
     if FViewMode = 1 then FWiFi.RefreshNow
+    else if FViewMode = 2 then FBluetooth.RefreshNow
     else if FScanning then StopScan else StartScan;
     Key := 0;
   end
@@ -616,7 +633,7 @@ end;
 procedure TMainForm.SetViewMode(index: Integer);
 begin
   if index < 0 then index := 0;
-  if index > 1 then index := 1;
+  if index > 2 then index := 2;
   if FViewMode = index then
   begin
     FTopBar.SetViewIndex(index);
@@ -625,10 +642,13 @@ begin
   FViewMode := index;
   FTopBar.SetViewIndex(index);
   if index = 1 then Caption := 'PowerEyes — Wi-Fi Analyzer'
+  else if index = 2 then Caption := 'PowerEyes — Bluetooth Analyzer'
   else Caption := 'PowerEyes — LAN Device Scanner';
   FWiFi.SetActive(index = 1);
+  FBluetooth.SetActive(index = 2);
   LayoutChildren;
-  if index = 1 then FWiFi.SetFocus;
+  if index = 1 then FWiFi.SetFocus
+  else if index = 2 then FBluetooth.SetFocus;
   Invalidate;
 end;
 

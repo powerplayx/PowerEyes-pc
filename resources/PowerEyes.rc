@@ -14,12 +14,12 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "PowerEyes"
       VALUE "FileDescription", "PowerEyes - LAN Device Scanner (Lazarus)"
-      VALUE "FileVersion", "0.92.0.0"
+      VALUE "FileVersion", "1.2.0.0"
       VALUE "InternalName", "PowerEyes"
       VALUE "LegalCopyright", "Copyright (c) 2026 PowerEyes"
       VALUE "OriginalFilename", "PowerEyes.exe"
       VALUE "ProductName", "PowerEyes"
-      VALUE "ProductVersion", "0.92"
+      VALUE "ProductVersion", "1.2"
     END
   END
   BLOCK "VarFileInfo"

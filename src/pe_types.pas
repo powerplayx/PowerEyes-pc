@@ -11,8 +11,8 @@ uses
 
 const
   PE_APP_NAME = 'PowerEyes';
-  PE_APP_VERSION = '0.92';
-  PE_BUILD_NUMBER = 2;
+  PE_APP_VERSION = '1.2';
+  PE_BUILD_NUMBER = 30;
   PE_MAX_HOSTS = 4096;
   PE_CATEGORIES: array[0..6] of string =
     ('All', 'Computers', 'Mobile', 'Media', 'Network', 'Smart Home', 'Other');

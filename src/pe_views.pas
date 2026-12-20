@@ -1952,7 +1952,7 @@ begin
   BorderStyle := bsDialog;
   Position := poMainFormCenter;
   ClientWidth := S(560);
-  ClientHeight := S(640);
+  ClientHeight := S(664);
   Color := Pal.Bg;
   KeyPreview := True;
   OnPaint := @FormPaint;
@@ -2019,7 +2019,7 @@ begin
     DrawLogo(g, p, S(26), logoSize, logoSize);
     tx := p + logoSize + S(18);
     ThemeDrawText(dc, 'PowerEyes', pfBrand, Pal.Text, tx, S(26), w - tx - p, S(30), []);
-    ThemeDrawText(dc, 'LAN discovery, Wi-Fi analysis & device intelligence for Windows', pfBody, Pal.Dim, tx, S(58),
+    ThemeDrawText(dc, 'LAN discovery, Wi-Fi & Bluetooth analysis for Windows', pfBody, Pal.Dim, tx, S(58),
       w - tx - p, S(22), [tsEllipsis]);
     ver := 'Version ' + PE_APP_VERSION + '  ·  build ' + IntToStr(PE_BUILD_NUMBER);
     vsW := ThemeTextWidth(ver, pfSmallStrong);
@@ -2032,7 +2032,7 @@ begin
 
     y := S(146);
     contentW := w - p * 2;
-    paragraph := 'See every device on your local network. PowerEyes combines ARP and ICMP discovery with DNS, NetBIOS, mDNS and UPnP fingerprinting to reveal what is connected, who made it and which services it exposes. The built-in Wi-Fi Analyzer adds a live survey of nearby access points with channel, band, signal and security details.';
+    paragraph := 'See every device on your local network. PowerEyes combines ARP and ICMP discovery with DNS, NetBIOS, mDNS and UPnP fingerprinting to reveal what is connected, who made it and which services it exposes. The built-in Wi-Fi Analyzer surveys nearby access points, and the Bluetooth Analyzer lists classic and Bluetooth LE devices with signal, type and advertisement details.';
     psH := ThemeTextHeight(dc, paragraph, pfBody, contentW);
     ThemeDrawText(dc, paragraph, pfBody, Pal.TextSoft, p, y, contentW, psH + S(8), [tsWordWrap]);
     Inc(y, psH + S(22));
@@ -2044,16 +2044,17 @@ begin
     y := Bullet('Hostnames, OS guesses and device types from 20+ network signals', y);
     y := Bullet('Port scan with banners, web titles and one-click web interfaces', y);
     y := Bullet('Wi-Fi Analyzer — nearby access points, channel graph, security and radio details', y);
+    y := Bullet('Bluetooth Analyzer — classic and Bluetooth LE devices, RSSI graph, filters and details', y);
     y := Bullet('CSV, JSON and HTML reports — fully local, no cloud dependency', y);
     Inc(y, S(3));
     ThemeDrawText(dc, 'SHORTCUTS', pfTiny, Pal.Dim, p, y, S(200), S(16), [tsVCenter]);
     Inc(y, S(21));
-    ThemeDrawText(dc, 'F5 Scan/refresh   F6 View   Esc Stop   Ctrl+F Search   Ctrl+E Export   Ctrl+T Theme',
+    ThemeDrawText(dc, 'F5 Scan/refresh   F6 Next view   Esc Stop   Ctrl+F Search   Ctrl+E Export   Ctrl+T Theme',
       pfSmall, Pal.TextSoft, p, y, contentW, S(20), [tsVCenter, tsEllipsis]);
     Inc(y, S(30));
     GpDrawLine(g, Pal.Border, p, y, w - p, y, SF(1));
     Inc(y, S(10));
-    credit := 'Vendor data: IEEE Registration Authority public MAC registries (MA-L, MA-M, MA-S). Built with Free Pascal and Lazarus. LAN and Wi-Fi scanning are read-only and stay on your machine.';
+    credit := 'Vendor data: IEEE Registration Authority public MAC registries (MA-L, MA-M, MA-S). Built with Free Pascal and Lazarus. LAN, Wi-Fi and Bluetooth scanning are read-only and stay on your machine.';
     creditH := ThemeTextHeight(dc, credit, pfSmall, contentW);
     ThemeDrawText(dc, credit, pfSmall, Pal.Muted, p, y, contentW, creditH + S(4), [tsWordWrap]);
     yStart := y;
