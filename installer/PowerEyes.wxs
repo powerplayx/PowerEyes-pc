@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*"
+           Name="PowerEyes"
+           Language="1033"
+           Version="$(var.ProductVersion)"
+           Manufacturer="PowerEyes"
+           UpgradeCode="9F4C4F68-3E69-4529-B863-977E6C36DD68">
+    <Package InstallerVersion="500"
+             Compressed="yes"
+             InstallScope="perMachine"
+             InstallPrivileges="elevated"
+             Platform="x64"
+             Manufacturer="PowerEyes"
+             Description="PowerEyes LAN, Wi-Fi and Bluetooth analyzer for Windows"
+             Comments="Installs PowerEyes for all users. Administrator rights are required." />
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="PowerEyes.ico" SourceFile="..\resources\powereyes.ico" />
+    <Property Id="ARPPRODUCTICON" Value="PowerEyes.ico" />
+    <Property Id="ARPCOMMENTS" Value="LAN device scanner with Wi-Fi and Bluetooth analyzers" />
+    <Property Id="ARPINSTALLLOCATION" Secure="yes" />
+    <Property Id="WIXUI_INSTALLDIR" Value="InstallFolder" />
+
+    <CustomAction Id="SetARPInstallLocation"
+                  Property="ARPINSTALLLOCATION"
+                  Value="[InstallFolder]"
+                  Execute="immediate" />
+    <InstallExecuteSequence>
+      <Custom Action="SetARPInstallLocation" After="InstallValidate" />
+    </InstallExecuteSequence>
+
+    <WixVariable Id="WixUILicenseRtf" Value="license.rtf" />
+    <UIRef Id="WixUI_InstallDir" />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="InstallFolder" Name="PowerEyes">
+          <Directory Id="DocsFolder" Name="docs" />
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="AppMenuFolder" Name="PowerEyes" />
+      </Directory>
+      <Directory Id="DesktopFolder" Name="Desktop" />
+    </Directory>
+
+    <DirectoryRef Id="InstallFolder">
+      <Component Id="MainExecutable" Guid="0E8CE3CC-0CD4-4F43-9D2E-825107F948B1" Win64="yes">
+        <File Id="PowerEyesExe"
+              Name="PowerEyes.exe"
+              Source="..\dist\PowerEyes.exe"
+              KeyPath="yes" />
+        <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
+      </Component>
+      <Component Id="Documentation" Guid="89222AD4-FA4B-4761-8638-B37409285F1D" Win64="yes">
+        <File Id="ReadmeFile" Name="README.md" Source="..\README.md" />
+        <File Id="LicenseFile" Name="LICENSE" Source="..\LICENSE" />
+        <File Id="ThirdPartyNotices" Name="NOTICE.md" Source="..\NOTICE.md" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <DirectoryRef Id="DocsFolder">
+      <Component Id="DocumentationImages" Guid="B5A72C6E-6846-407C-9464-958E3938082A" Win64="yes">
+        <File Id="IconImage" Name="icon.png" Source="..\docs\icon.png" KeyPath="yes" />
+        <File Id="ScreenshotDark" Name="screenshot.png" Source="..\docs\screenshot.png" />
+        <File Id="ScreenshotLight" Name="screenshot-light.png" Source="..\docs\screenshot-light.png" />
+        <File Id="ScreenshotWifiDark" Name="screenshot-wifi.png" Source="..\docs\screenshot-wifi.png" />
+        <File Id="ScreenshotWifiLight" Name="screenshot-wifi-light.png" Source="..\docs\screenshot-wifi-light.png" />
+        <RemoveFolder Id="RemoveDocsFolder" On="uninstall" />
+      </Component>
+    </DirectoryRef>
+
+    <DirectoryRef Id="AppMenuFolder">
+      <Component Id="StartMenuShortcut" Guid="EE6FD85E-9997-48FE-9B6C-3E3DF58B55F1" Win64="yes">
+        <Shortcut Id="StartMenuShortcut"
+                  Name="PowerEyes"
+                  Description="See every device on your LAN"
+                  Target="[InstallFolder]PowerEyes.exe"
+                  WorkingDirectory="InstallFolder"
+                  Icon="PowerEyes.ico" />
+        <RemoveFolder Id="RemoveAppMenuFolder" On="uninstall" />
+        <RegistryValue Root="HKLM"
+                       Key="Software\PowerEyes\Installer"
+                       Name="StartMenuShortcut"
+                       Type="integer"
+                       Value="1"
+                       KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <DirectoryRef Id="DesktopFolder">
+      <Component Id="DesktopShortcut" Guid="BD65E88E-EFEE-4D27-90FD-E6899B17FC68" Win64="yes">
+        <Shortcut Id="DesktopShortcut"
+                  Name="PowerEyes"
+                  Description="See every device on your LAN"
+                  Target="[InstallFolder]PowerEyes.exe"
+                  WorkingDirectory="InstallFolder"
+                  Icon="PowerEyes.ico" />
+        <RegistryValue Root="HKLM"
+                       Key="Software\PowerEyes\Installer"
+                       Name="DesktopShortcut"
+                       Type="integer"
+                       Value="1"
+                       KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <Feature Id="ProductFeature"
+             Title="PowerEyes"
+             Description="PowerEyes, documentation, Start menu shortcut, and desktop shortcut."
+             Level="1">
+      <ComponentRef Id="MainExecutable" />
+      <ComponentRef Id="Documentation" />
+      <ComponentRef Id="DocumentationImages" />
+      <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="DesktopShortcut" />
+    </Feature>
+  </Product>
+</Wix>

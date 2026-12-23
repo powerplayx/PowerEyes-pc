@@ -22,7 +22,7 @@ This repository is a **Free Pascal / Lazarus port** of [PowerEyes-win](https://g
 
 ## Quick start
 
-1. On Windows, run [`dist/PowerEyes.exe`](dist/PowerEyes.exe). It is a self-contained portable executable.
+1. On Windows, install PowerEyes with [`dist/PowerEyes-1.2-win64.msi`](dist/PowerEyes-1.2-win64.msi) (per-machine installer; administrator approval required), or run [`dist/PowerEyes.exe`](dist/PowerEyes.exe) directly as a self-contained portable app with no installation.
    On Linux, make [`dist/PowerEyes-1.2-x86_64.AppImage`](dist/PowerEyes-1.2-x86_64.AppImage) executable and run it (`chmod +x` then `./PowerEyes-1.2-x86_64.AppImage`).
 2. PowerEyes selects the active IPv4 adapter, fills in the adapter's subnet and starts scanning automatically.
 3. Watch hosts appear in the inventory. Select a device to inspect its addresses, services and discovery records.
@@ -32,7 +32,7 @@ This repository is a **Free Pascal / Lazarus port** of [PowerEyes-win](https://g
 
 On Linux the AppImage also accepts the command-line options directly, for example `./PowerEyes-1.2-x86_64.AppImage --scan 192.168.1.0/24 --out inventory.json`. The launcher routes console modes to a headless build, so they work without an X11 or Wayland display. The AppImage needs FUSE 2 at runtime; if it is not installed, run `APPIMAGE_EXTRACT_AND_RUN=1 ./PowerEyes-1.2-x86_64.AppImage ...` or install `libfuse2`.
 
-No administrator rights are needed. Settings are stored in `%APPDATA%\PowerEyes\settings.ini`. The app is English-only, has no telemetry or cloud dependency and works offline apart from probes sent to your own LAN.
+The portable executable needs no administrator rights. The MSI installs for all users under `C:\Program Files\PowerEyes`, adds Start menu and desktop shortcuts, and requires administrator approval. Settings are stored in `%APPDATA%\PowerEyes\settings.ini`. The app is English-only, has no telemetry or cloud dependency and works offline apart from probes sent to your own LAN.
 
 > Only scan networks you own or are authorized to assess.
 
@@ -187,6 +187,18 @@ Build options: `-SkipResources` reuses the checked-in `.res`, `-NoZip` skips the
 
 The project can also be opened directly in Lazarus (`PowerEyes.lpi`). There are no external packages beyond the standard LCL and no dependency on the .NET SDK.
 
+### Windows MSI installer
+
+The per-machine x64 installer is built with **WiX Toolset v3.14**. From PowerShell:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build-msi.ps1 -WixDir C:\Tools\wix314
+```
+
+`build-msi.ps1` runs `build.ps1` first so the executable, portable zip and MSI come from the same build. Pass `-SkipBuild` to repackage the existing `dist\PowerEyes.exe`. If WiX is installed in its default Program Files folder or `candle.exe` is on `PATH`, `-WixDir` can be omitted; `WIX` is also recognised. In a restricted environment where WiX cannot reach the Windows Installer service for its optional ICE checks, add `-SkipValidation`; the script still checks the MSI metadata, file table and shortcuts afterwards.
+
+The script writes `dist\PowerEyes-<version>-win64.msi`, then checks the package's ProductName, ProductVersion, UpgradeCode, per-machine scope, install folder, installed files and shortcuts. The installer is unsigned, so Windows may show an unknown-publisher or SmartScreen warning.
+
 ### Linux and the AppImage
 
 The Linux build uses the GTK3 widgetset. GTK, Pango and Cairo draw the custom controls; the LAN scanner uses `iproute2`, `/proc/net/arp` and the Linux ICMP ping socket. Wi-Fi and Bluetooth use NetworkManager (`nmcli`) and BlueZ (`bluetoothctl`) respectively.
@@ -256,8 +268,10 @@ PowerEyes-lazarus/
 ├─ resources/             icon, manifest, RC script, prebuilt .res, vendor.tsv
 ├─ docs/                  screenshots and icon preview
 ├─ tools/make_icon_bmp.py converts the PNG icon artwork into an LCL-compatible BMP-based ICO
-├─ dist/                  built Windows executables/zip and Linux AppImage
+├─ dist/                  built Windows executable, portable zip, MSI and Linux AppImage
 ├─ build.ps1 / build.cmd  Windows build scripts
+├─ build-msi.ps1 / build-msi.cmd  Windows MSI build scripts
+├─ installer/             WiX source and licence text for the Windows MSI
 ├─ build-appimage.sh      Linux build and AppImage packaging script
 ├─ LICENSE / NOTICE.md    MIT license and attribution
 └─ version.json           build number (version = 0.9 + build / 100)
@@ -315,7 +329,7 @@ The vendor table is the compressed-extract source from the upstream project, con
 - mDNS queries request unicast replies on an ephemeral UDP socket (the QU bit), which works on networks where binding port 5353 or multicast delivery is restricted. Devices that only answer via multicast without honoring QU may be missed.
 - The **Wi-Fi Analyzer** is an addition in this Lazarus edition; upstream 1.22 is a LAN scanner only. It uses the Windows Native WLAN API on Windows and NetworkManager (`nmcli`) on Linux, not a third-party Wi-Fi library. Its data is not part of the LAN CLI/export formats.
 - The **Bluetooth Analyzer** is another addition in this Lazarus edition. It combines the Windows classic Bluetooth inquiry API with the Windows Runtime Bluetooth LE advertisement watcher on Windows, and uses BlueZ (`bluetoothctl`) on Linux. Its data is not part of the LAN CLI/export formats, and it does not pair or connect to devices.
-- No MSI installer is included; on Windows the portable executable and zip are the deliverables. On Linux the deliverable is a single AppImage.
+- On Windows the deliverables are a per-machine MSI installer, the portable executable and the portable zip. The MSI is unsigned, so Windows may show an unknown-publisher or SmartScreen warning. On Linux the deliverable is a single AppImage.
 - Unhandled exceptions are left to the LCL runtime rather than written to the dedicated application log file used by the upstream app.
 - Build configuration, tooling and documentation are adapted for Lazarus/FPC, with GTK3 and Linux backends for the AppImage build.
 
@@ -327,7 +341,7 @@ The vendor table is the compressed-extract source from the upstream project, con
 - Scans send ARP, ICMP echo, DNS, NetBIOS, mDNS, SSDP, TCP connection attempts and, where relevant, HTTP requests to addresses in the target range. Network monitoring or endpoint security tools may log or block these probes. This is normal LAN discovery behavior.
 - The Wi-Fi Analyzer asks the local WLAN service (Windows) or NetworkManager (Linux) for nearby wireless network information. Nothing from this scan is sent to a server; it is displayed locally and is not included in the LAN export formats.
 - The Bluetooth Analyzer asks the local Bluetooth radio for discovery information and Bluetooth LE advertisements. Nothing is sent to a server, no device is paired or connected, and results are not included in exports.
-- No administrator privileges are requested; the app runs as the signed-in user.
+- The app runs as the signed-in user. The portable build needs no administrator rights; installing or uninstalling the per-machine MSI requires administrator approval.
 - Closing the app during a LAN, Wi-Fi or Bluetooth scan cancels the pending work and saves settings.
 
 ---
